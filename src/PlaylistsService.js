@@ -5,29 +5,22 @@ class PlaylistsService {
     this._pool = new Pool();
   }
 
-  async getPlaylists(userId) {
+  async getPlaylists(playlistId) {
     const queryPlaylist = {
-      text: 'SELECT id, name FROM playlists WHERE owner = $1',
-      values: [userId],
+      text: 'SELECT id, name FROM playlists WHERE id = $1',
+      values: [playlistId],
     };
     const querySong = {
-      text: `SELECT s.id, s.title, s.performer FROM playlist_songs AS ps
-              JOIN songs AS s ON ps.song_id = s.id
-              JOIN playlists AS p ON p.playlist_id = p.id
-              WHERE p.owner = $1`,
-      values: [userId],
+      text: `SELECT s.id, s.title, s.performer FROM songs AS s
+        JOIN playlist_songs AS ps ON s.id = ps.song_id
+        WHERE ps.playlist_id = $1`,
+      values: [playlistId],
     };
 
     const resultPlaylist = await this._pool.query(queryPlaylist);
     const resultSongs = await this._pool.query(querySong);
 
-    const results = {
-      id: resultPlaylist.rows[0].id,
-      name: resultPlaylist.rows[0].name,
-      songs: resultSongs.rows,
-    };
-
-    return results;
+    return { playlist: { ...resultPlaylist.rows[0], songs: resultSongs.rows } };
   }
 }
 
